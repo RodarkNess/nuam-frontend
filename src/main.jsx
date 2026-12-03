@@ -277,15 +277,6 @@ function Sidebar({ screen, setScreen, onLogout, user, pendingApprovalsCount = 0,
     ...(role === 'admin' ? [['admin-users', 'Usuarios', UsersRound]] : []),
   ];
 
-  const roleLabels = {
-    operador: 'Operador tributario',
-    supervisor: 'Supervisor tributario',
-    auditor: 'Auditor (Solo lectura)',
-    admin: 'Administrador',
-  };
-  const roleDisplay = roleLabels[role] || 'Usuario';
-  const userInitials = user?.first_name ? `${user.first_name[0]}${user.last_name ? user.last_name[0] : ''}` : 'NU';
-
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
@@ -298,15 +289,6 @@ function Sidebar({ screen, setScreen, onLogout, user, pendingApprovalsCount = 0,
         >
           <X size={19} />
         </button>
-      </div>
-
-      <div className="workspace">
-        <div className="avatar">{userInitials}</div>
-        <div>
-          <strong>{user?.first_name ? `${user.first_name} ${user.last_name || ''}` : 'Usuario nuam'}</strong>
-          <small>{roleDisplay}</small>
-        </div>
-        <ChevronDown size={16} />
       </div>
 
       <nav>
@@ -633,7 +615,7 @@ function Dashboard({ setScreen, setSelectedRecord, user, onLogout, onMenu }) {
   );
 }
 
-function Detail({ record, setScreen, setSelectedRecord, user, onLogout, onMenu }) {
+function Detail({ record, setScreen, setSelectedRecord, user, onLogout, onMenu, onRecordsChanged }) {
   const [detailData, setDetailData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -660,6 +642,7 @@ function Detail({ record, setScreen, setSelectedRecord, user, onLogout, onMenu }
     if (!window.confirm(`¿Eliminar lógicamente el expediente ${rec.folio}?`)) return;
     try {
       await api.taxRecords.delete(rec.id);
+      onRecordsChanged?.();
       setScreen('dashboard');
     } catch (err) {
       alert(err.message);
@@ -817,7 +800,7 @@ function Detail({ record, setScreen, setSelectedRecord, user, onLogout, onMenu }
   );
 }
 
-function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout, onMenu }) {
+function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout, onMenu, onRecordsChanged }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -850,6 +833,7 @@ function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout, onMe
       const saved = record
         ? await api.taxRecords.update(record.id, formData)
         : await api.taxRecords.create(formData);
+      onRecordsChanged?.();
       setSelectedRecord(saved);
       setScreen(record ? 'detail' : 'dashboard');
     } catch (err) {
@@ -907,7 +891,7 @@ function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout, onMe
   );
 }
 
-function Upload({ setScreen, user, onLogout, onMenu }) {
+function Upload({ setScreen, user, onLogout, onMenu, onRecordsChanged }) {
   const [file, setFile] = useState(null);
   const [drag, setDrag] = useState(false);
   const [validating, setValidating] = useState(false);
@@ -948,6 +932,7 @@ function Upload({ setScreen, user, onLogout, onMenu }) {
   const handleConfirm = async () => {
     try {
       const res = await api.bulkUpload.confirm(validationResult?.batch_id);
+      onRecordsChanged?.();
       setConfirmedMessage(
         `Carga masiva confirmada: ${res.created} registro(s) creado(s) de ${res.valid_rows} fila(s) válida(s).`
       );
@@ -1144,14 +1129,16 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved, o
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchApprovals = async () => {
+  const fetchApprovals = async (preferredId = null) => {
     setLoading(true);
     try {
       const data = await api.approvals.getAll();
       setApprovals(data);
-      if (data.length > 0 && !selectedApproval) {
-        setSelectedApproval(data[0]);
-      }
+      setSelectedApproval((current) => {
+        const targetId = preferredId ?? current?.id;
+        const match = targetId ? data.find((item) => item.id === targetId) : null;
+        return match || data.find((item) => item.status === 'Pendiente') || data[0] || null;
+      });
     } catch (err) {
       console.error(err);
     } finally {
@@ -1174,7 +1161,7 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved, o
       const res = await api.approvals.resolve(selectedApproval.id, action, comment);
       alert(`${res.detail}`);
       setComment('');
-      fetchApprovals();
+      fetchApprovals(selectedApproval.id);
       onResolved?.();
     } catch (err) {
       alert(err.message);
@@ -1247,7 +1234,9 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved, o
                     Solicitada por {selectedApproval.applicant_name} · {selectedApproval.formatted_date}
                   </p>
                 </div>
-                <span className="badge warning">• {selectedApproval.status}</span>
+                <span className={`badge ${selectedApproval.status === 'Pendiente' ? 'warning' : selectedApproval.status === 'Aprobada' ? 'success' : 'neutral'}`}>
+                  • {selectedApproval.status}
+                </span>
               </div>
 
               <div className="field-grid" style={{ margin: '20px 0', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '16px 0' }}>
@@ -1288,40 +1277,47 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved, o
               </p>
 
               {/* Formulario de Decisión con Comentario Obligatorio */}
-              <div style={{ marginTop: '20px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
-                  Comentario obligatorio * ({comment.length}/500)
-                </label>
-                <textarea
-                  className="approval-comment-box"
-                  placeholder="Escribe el fundamento de tu decisión técnica ante el SII..."
-                  maxLength={500}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                />
-                <small style={{ color: 'var(--muted)', display: 'block', marginTop: '4px', fontSize: '10px' }}>
-                  Se requiere un comentario justificado para registrar la aprobación o el rechazo en el log de auditoría.
-                </small>
+              {selectedApproval.status === 'Pendiente' ? (
+                <div style={{ marginTop: '20px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+                    Comentario obligatorio * ({comment.length}/500)
+                  </label>
+                  <textarea
+                    className="approval-comment-box"
+                    placeholder="Escribe el fundamento de tu decisión técnica ante el SII..."
+                    maxLength={500}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                  />
+                  <small style={{ color: 'var(--muted)', display: 'block', marginTop: '4px', fontSize: '10px' }}>
+                    Se requiere un comentario justificado para registrar la aprobación o el rechazo en el log de auditoría.
+                  </small>
 
-                {['supervisor', 'admin'].includes(user?.profile?.role) && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '12px', marginTop: '16px' }}>
-                    <button
-                      className="reject"
-                      disabled={actionLoading || !comment.trim()}
-                      onClick={() => handleResolve('reject')}
-                    >
-                      Rechazar
-                    </button>
-                    <button
-                      className="primary"
-                      disabled={actionLoading || !comment.trim()}
-                      onClick={() => handleResolve('approve')}
-                    >
-                      <Check size={16} /> Aprobar entrega al SII
-                    </button>
-                  </div>
-                )}
-              </div>
+                  {['supervisor', 'admin'].includes(user?.profile?.role) && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '12px', marginTop: '16px' }}>
+                      <button
+                        className="reject"
+                        disabled={actionLoading || !comment.trim()}
+                        onClick={() => handleResolve('reject')}
+                      >
+                        Rechazar
+                      </button>
+                      <button
+                        className="primary"
+                        disabled={actionLoading || !comment.trim()}
+                        onClick={() => handleResolve('approve')}
+                      >
+                        <Check size={16} /> Aprobar entrega al SII
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div style={{ marginTop: '20px', background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid var(--line)', fontSize: '12px', color: '#475569' }}>
+                  <strong>Resolución registrada ({selectedApproval.status}):</strong>{' '}
+                  {selectedApproval.decision_comment || 'Sin comentario registrado.'}
+                </div>
+              )}
             </div>
           ) : (
             <div className="empty-page">
@@ -1745,6 +1741,7 @@ function App() {
             user={user}
             onLogout={handleLogout}
             onMenu={toggleMobileNav}
+            onRecordsChanged={refreshDashboardStats}
           />
         );
       case 'record-form':
@@ -1756,6 +1753,7 @@ function App() {
             user={user}
             onLogout={handleLogout}
             onMenu={toggleMobileNav}
+            onRecordsChanged={refreshDashboardStats}
           />
         );
       case 'upload':
@@ -1765,6 +1763,7 @@ function App() {
             user={user}
             onLogout={handleLogout}
             onMenu={toggleMobileNav}
+            onRecordsChanged={refreshDashboardStats}
           />
         );
       case 'approvals':
