@@ -134,3 +134,8 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Documentacion academica y archivos Office (no subir a GitHub)
+*.docx
+*.pptx
+~$*
