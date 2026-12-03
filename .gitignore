@@ -139,3 +139,6 @@ dist
 *.docx
 *.pptx
 ~$*
+
+# Evidencias locales de defensa (capturas, pptx, docs — no subir a GitHub)
+evidencias_defensa/
