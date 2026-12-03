@@ -267,7 +267,7 @@ function ProfileSetup({ user, onComplete, onLogout }) {
   );
 }
 
-function Sidebar({ screen, setScreen, onLogout, user, pendingApprovalsCount = 0 }) {
+function Sidebar({ screen, setScreen, onLogout, user, pendingApprovalsCount = 0, onClose }) {
   const role = user?.profile?.role || 'operador';
   const items = [
     ['dashboard', 'Búsqueda de documentos', Search],
@@ -290,7 +290,14 @@ function Sidebar({ screen, setScreen, onLogout, user, pendingApprovalsCount = 0 
     <aside className="sidebar">
       <div className="sidebar-top">
         <Logo />
-        <button className="icon-btn menu-btn" aria-label="Alternar menú lateral"><Menu size={19} /></button>
+        <button
+          type="button"
+          className="icon-btn menu-btn"
+          aria-label="Cerrar menú lateral"
+          onClick={onClose}
+        >
+          <X size={19} />
+        </button>
       </div>
 
       <div className="workspace">
@@ -349,8 +356,8 @@ function Header({ title, subtitle, onMenu, user, onLogout }) {
 
   return (
     <header className="topbar">
-      <button className="mobile-menu icon-btn" aria-label="Abrir menú de navegación" onClick={onMenu}><Menu size={20} /></button>
-      <div>
+      <button type="button" className="mobile-menu icon-btn" aria-label="Abrir menú de navegación" onClick={onMenu}><Menu size={20} /></button>
+      <div className="topbar-title">
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
@@ -399,7 +406,7 @@ function Header({ title, subtitle, onMenu, user, onLogout }) {
   );
 }
 
-function Dashboard({ setScreen, setSelectedRecord, user, onLogout }) {
+function Dashboard({ setScreen, setSelectedRecord, user, onLogout, onMenu }) {
   const [records, setRecords] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -456,6 +463,7 @@ function Dashboard({ setScreen, setSelectedRecord, user, onLogout }) {
       <Header
         title="Búsqueda de documentos"
         subtitle="Consulta certificados y respaldos tributarios desde un único lugar."
+        onMenu={onMenu}
         user={user}
         onLogout={onLogout}
       />
@@ -474,8 +482,8 @@ function Dashboard({ setScreen, setSelectedRecord, user, onLogout }) {
 
         {/* Barra de búsqueda principal */}
         <div style={{ marginTop: '20px', background: '#fff', padding: '16px', borderRadius: '10px', border: '1px solid var(--line)' }}>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <div className="searchbox" style={{ flex: 1, width: 'auto' }}>
+          <div className="search-row">
+            <div className="searchbox">
               <Search size={18} />
               <input
                 aria-label="Buscar expedientes tributarios"
@@ -607,7 +615,7 @@ function Dashboard({ setScreen, setSelectedRecord, user, onLogout }) {
             </table>
           </div>
           {totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 17px', borderTop: '1px solid var(--line)', fontSize: '11px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', padding: '12px 17px', borderTop: '1px solid var(--line)', fontSize: '11px' }}>
               <span>Página {page} de {totalPages}</span>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button className="secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
@@ -625,7 +633,7 @@ function Dashboard({ setScreen, setSelectedRecord, user, onLogout }) {
   );
 }
 
-function Detail({ record, setScreen, setSelectedRecord, user, onLogout }) {
+function Detail({ record, setScreen, setSelectedRecord, user, onLogout, onMenu }) {
   const [detailData, setDetailData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -663,6 +671,7 @@ function Detail({ record, setScreen, setSelectedRecord, user, onLogout }) {
       <Header
         title="Expediente tributario"
         subtitle={`${rec?.company_name || 'Inversiones Andinas S.A.'} · RUT ${rec?.rut || '76.543.210-3'} · ${rec?.folio || 'CERT-2025-0148'}`}
+        onMenu={onMenu}
         user={user}
         onLogout={onLogout}
       />
@@ -808,7 +817,7 @@ function Detail({ record, setScreen, setSelectedRecord, user, onLogout }) {
   );
 }
 
-function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout }) {
+function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout, onMenu }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -855,6 +864,7 @@ function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout }) {
       <Header
         title={record ? 'Editar expediente' : 'Nuevo expediente tributario'}
         subtitle="Registra metadatos estructurados y conserva el documento original con verificación SHA-256."
+        onMenu={onMenu}
         user={user}
         onLogout={onLogout}
       />
@@ -897,7 +907,7 @@ function RecordForm({ record, setScreen, setSelectedRecord, user, onLogout }) {
   );
 }
 
-function Upload({ setScreen, user, onLogout }) {
+function Upload({ setScreen, user, onLogout, onMenu }) {
   const [file, setFile] = useState(null);
   const [drag, setDrag] = useState(false);
   const [validating, setValidating] = useState(false);
@@ -952,6 +962,7 @@ function Upload({ setScreen, user, onLogout }) {
       <Header
         title="Carga masiva de documentos"
         subtitle="Valida la información antes de incorporarla al repositorio tributario."
+        onMenu={onMenu}
         user={user}
         onLogout={onLogout}
       />
@@ -1035,7 +1046,7 @@ function Upload({ setScreen, user, onLogout }) {
         {/* Semáforo de Calidad y Errores (Figma Page 4) */}
         {validationResult && (
           <div style={{ marginTop: '28px', background: '#fff', padding: '24px', borderRadius: '10px', border: '1px solid var(--line)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <h3 style={{ margin: 0, font: '700 16px Manrope' }}>Semáforo de calidad de datos</h3>
                 <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: '12px' }}>
@@ -1070,6 +1081,7 @@ function Upload({ setScreen, user, onLogout }) {
                 </div>
 
                 <h4 style={{ margin: '18px 0 8px', fontSize: '12px' }}>Errores de validación detectados</h4>
+                <div className="table-scroll">
                 <table className="error-table">
                   <thead>
                     <tr>
@@ -1092,6 +1104,7 @@ function Upload({ setScreen, user, onLogout }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </>
             ) : (
               <div style={{ background: '#e8f7f1', padding: '12px', borderRadius: '6px', color: '#1b6e53', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1100,7 +1113,7 @@ function Upload({ setScreen, user, onLogout }) {
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px', marginTop: '20px' }}>
               <button className="secondary" onClick={() => { setFile(null); setValidationResult(null); }}>
                 Reemplazar archivo
               </button>
@@ -1124,7 +1137,7 @@ function Upload({ setScreen, user, onLogout }) {
   );
 }
 
-function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved }) {
+function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved, onMenu }) {
   const [approvals, setApprovals] = useState([]);
   const [selectedApproval, setSelectedApproval] = useState(null);
   const [comment, setComment] = useState('');
@@ -1177,6 +1190,7 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved })
       <Header
         title="Bandeja de aprobaciones"
         subtitle="Revisa y decide sobre las solicitudes de entrega de respaldos pendientes de enviar al SII."
+        onMenu={onMenu}
         user={user}
         onLogout={onLogout}
       />
@@ -1225,7 +1239,7 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved })
           {/* Columna Derecha: Detalle de la Solicitud Seleccionada (Figma Page 3) */}
           {selectedApproval ? (
             <div className="approval-detail-panel">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
                   <span className="eyebrow dark">DETALLE DE SOLICITUD</span>
                   <h3>Solicitud {selectedApproval.code}</h3>
@@ -1246,7 +1260,7 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved })
               </div>
 
               {/* Documento adjunto con hash inmutable */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid var(--line)', marginBottom: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid var(--line)', marginBottom: '18px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <FileText size={24} color="#1268e5" />
                   <div>
@@ -1290,7 +1304,7 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved })
                 </small>
 
                 {['supervisor', 'admin'].includes(user?.profile?.role) && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '12px', marginTop: '16px' }}>
                     <button
                       className="reject"
                       disabled={actionLoading || !comment.trim()}
@@ -1320,7 +1334,7 @@ function Approvals({ setScreen, setSelectedRecord, user, onLogout, onResolved })
   );
 }
 
-function Audit({ setScreen, user, onLogout }) {
+function Audit({ setScreen, user, onLogout, onMenu }) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -1360,6 +1374,7 @@ function Audit({ setScreen, user, onLogout }) {
       <Header
         title="Auditoría y trazabilidad"
         subtitle="Registro inmutable de accesos, descargas y cambios conforme a la Ley 21.719 y protocolos SII."
+        onMenu={onMenu}
         user={user}
         onLogout={onLogout}
       />
@@ -1416,7 +1431,7 @@ function Audit({ setScreen, user, onLogout }) {
   );
 }
 
-function AdminUsers({ user, onLogout }) {
+function AdminUsers({ user, onLogout, onMenu }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -1513,6 +1528,7 @@ function AdminUsers({ user, onLogout }) {
       <Header
         title="Usuarios"
         subtitle="Crea y consulta las cuentas de tu equipo."
+        onMenu={onMenu}
         user={user}
         onLogout={onLogout}
       />
@@ -1683,6 +1699,17 @@ function App() {
     refreshDashboardStats();
   }, [user]);
 
+  useEffect(() => {
+    if (!mobileNav) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMobileNav(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNav]);
+
+  const toggleMobileNav = () => setMobileNav((open) => !open);
+
   const handleLogout = () => {
     api.auth.logout();
     setUser(null);
@@ -1706,6 +1733,7 @@ function App() {
             setSelectedRecord={setSelectedRecord}
             user={user}
             onLogout={handleLogout}
+            onMenu={toggleMobileNav}
           />
         );
       case 'detail':
@@ -1716,6 +1744,7 @@ function App() {
             setSelectedRecord={setSelectedRecord}
             user={user}
             onLogout={handleLogout}
+            onMenu={toggleMobileNav}
           />
         );
       case 'record-form':
@@ -1726,6 +1755,7 @@ function App() {
             setSelectedRecord={setSelectedRecord}
             user={user}
             onLogout={handleLogout}
+            onMenu={toggleMobileNav}
           />
         );
       case 'upload':
@@ -1734,6 +1764,7 @@ function App() {
             setScreen={setScreen}
             user={user}
             onLogout={handleLogout}
+            onMenu={toggleMobileNav}
           />
         );
       case 'approvals':
@@ -1744,6 +1775,7 @@ function App() {
             user={user}
             onLogout={handleLogout}
             onResolved={refreshDashboardStats}
+            onMenu={toggleMobileNav}
           />
         );
       case 'audit':
@@ -1752,6 +1784,7 @@ function App() {
             setScreen={setScreen}
             user={user}
             onLogout={handleLogout}
+            onMenu={toggleMobileNav}
           />
         );
       case 'admin-users':
@@ -1759,6 +1792,7 @@ function App() {
           <AdminUsers
             user={user}
             onLogout={handleLogout}
+            onMenu={toggleMobileNav}
           />
         );
       default:
@@ -1768,6 +1802,7 @@ function App() {
             setSelectedRecord={setSelectedRecord}
             user={user}
             onLogout={handleLogout}
+            onMenu={toggleMobileNav}
           />
         );
     }
@@ -1785,9 +1820,10 @@ function App() {
           onLogout={handleLogout}
           user={user}
           pendingApprovalsCount={pendingApprovals}
+          onClose={() => setMobileNav(false)}
         />
       </div>
-      {mobileNav && <button className="nav-overlay" aria-label="Cerrar menú lateral" onClick={() => setMobileNav(false)} />}
+      {mobileNav && <button type="button" className="nav-overlay" aria-label="Cerrar menú lateral" onClick={() => setMobileNav(false)} />}
       <main className="main-content">
         {renderContent()}
       </main>
